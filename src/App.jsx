@@ -111,6 +111,7 @@ export default function App() {
             onSelectPath={setSelectedPath}
             onExplore={() => setView('learnnext')}
             onSeeSkillGap={() => setView('skillgap')}
+            authed={authed}
           />
         )}
         {view === 'skillgap' && (

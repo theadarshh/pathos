@@ -2,13 +2,20 @@ import React, { useState } from 'react';
 import { PATHS } from '../../data/careerPaths.js';
 import { matchScore, matchLabel, pathReasons } from '../../utils/scoring.js';
 import { useCareerKnowledge } from '../../hooks/useCareerKnowledge.js';
+import { useCareerFit, CAREER_FIT_STATUS } from '../../hooks/useCareerFit.js';
 import './universe.css';
 
-export default function CareerUniverse({ profile, paths, selectedPath, onSelectPath, onExplore, onSeeSkillGap }) {
+export default function CareerUniverse({ profile, paths, selectedPath, onSelectPath, onExplore, onSeeSkillGap, authed }) {
   const [hovered, setHovered] = useState(null);
   // V2.1: optional, API-sourced role description. Falls back to showing
   // nothing extra if the backend is unavailable -- see the hook's doc.
-  const { descriptions } = useCareerKnowledge();
+  const { descriptions, roleIdsByName } = useCareerKnowledge();
+  // V2.2: deterministic backend career-fit analysis for the selected
+  // path -- additive to, and clearly distinguished from, the V1 score
+  // and "Why this path fits" reasons computed locally just below, which
+  // keep rendering unchanged regardless of this hook's state.
+  const selectedRoleId = selectedPath ? roleIdsByName[selectedPath] : null;
+  const careerFit = useCareerFit(selectedRoleId, authed);
   const cx = 450, cy = 260, R = 190;
 
   const nodes = paths.map((p, i) => {
@@ -94,6 +101,37 @@ export default function CareerUniverse({ profile, paths, selectedPath, onSelectP
               {reasons.map((r) => <li key={r}>✓ {r}</li>)}
             </ul>
           </div>
+
+          {/* V2.2: deterministic backend career-fit analysis, kept
+              visually and textually separate from the V1 score above --
+              it is never shown as a replacement for it, and never shows
+              a fabricated number if the API fails or is unreachable. */}
+          {careerFit.status === CAREER_FIT_STATUS.LOADING && (
+            <div className="career-fit-block career-fit-loading">
+              <b className="label-sm">BACKEND CAREER-FIT ANALYSIS</b>
+              <p>Calculating deterministic career-fit score…</p>
+            </div>
+          )}
+          {careerFit.status === CAREER_FIT_STATUS.READY && careerFit.analysis && (
+            <div className="career-fit-block">
+              <b className="label-sm">BACKEND CAREER-FIT ANALYSIS</b>
+              <p className="career-fit-score">{careerFit.analysis.score}/100</p>
+              <p className="career-fit-explanation">{careerFit.analysis.explanation}</p>
+            </div>
+          )}
+          {careerFit.status === CAREER_FIT_STATUS.UNAVAILABLE && (
+            <div className="career-fit-block career-fit-muted">
+              <b className="label-sm">BACKEND CAREER-FIT ANALYSIS</b>
+              <p>Unavailable right now — showing the offline estimate above only.</p>
+            </div>
+          )}
+          {careerFit.status === CAREER_FIT_STATUS.ERROR && (
+            <div className="career-fit-block career-fit-muted">
+              <b className="label-sm">BACKEND CAREER-FIT ANALYSIS</b>
+              <p>Couldn't load the backend analysis — showing the offline estimate above only.</p>
+            </div>
+          )}
+
           <div className="grid2">
             <div>
               <b className="label-sm">SKILLS ALREADY AVAILABLE</b>

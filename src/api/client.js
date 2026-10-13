@@ -1,7 +1,13 @@
 // Thin fetch wrapper. This is the ONLY file that knows HTTP exists --
 // authApi.js / profileApi.js call it, and React components never see a
 // fetch(), a URL, or a status code.
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+// import.meta.env is a Vite-only feature -- it's always populated when
+// this file is bundled by Vite (dev/build), but plain `node some.mjs`
+// (e.g. this project's logic/API test scripts) has no bundler, so
+// import.meta.env itself is undefined there, not just the env var.
+// Optional-chaining this keeps both environments working identically
+// wherever VITE_API_BASE_URL isn't set, with no change to Vite's actual behavior.
+const BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:8080';
 
 const TOKEN_KEY = 'pathos:token:v1';
 

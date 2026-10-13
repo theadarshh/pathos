@@ -16,6 +16,10 @@ import { getCareerPaths } from '../api/knowledgeApi.js';
  */
 export function useCareerKnowledge() {
   const [descriptions, setDescriptions] = useState({});
+  // V2.2: role id by path name, so callers (useCareerFit) can ask the
+  // authenticated /api/career-fit/{roleId} endpoint for a path without
+  // needing to know ids exist -- V1 identifies every path by its label.
+  const [roleIdsByName, setRoleIdsByName] = useState({});
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -24,10 +28,13 @@ export function useCareerKnowledge() {
       .then((roles) => {
         if (cancelled) return;
         const byName = {};
+        const idsByName = {};
         for (const role of roles) {
           byName[role.name] = role.description;
+          idsByName[role.name] = role.id;
         }
         setDescriptions(byName);
+        setRoleIdsByName(idsByName);
       })
       .catch(() => {
         // Backend unreachable or erroring -- stay silent, V1 behavior
@@ -41,5 +48,5 @@ export function useCareerKnowledge() {
     };
   }, []);
 
-  return { descriptions, loaded };
+  return { descriptions, roleIdsByName, loaded };
 }

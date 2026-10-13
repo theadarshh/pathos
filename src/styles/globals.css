@@ -291,6 +291,42 @@ button {
   margin: 0 0 14px;
 }
 
+/* V2.2: backend career-fit analysis -- deliberately distinct styling
+   from the V1 match-badge/reasons above it, so the two are never
+   confused for the same number. */
+.career-fit-block {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(91, 140, 255, 0.08);
+  border: 1px solid rgba(91, 140, 255, 0.25);
+}
+
+.career-fit-score {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 6px 0 4px;
+}
+
+.career-fit-explanation {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.career-fit-muted {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.career-fit-muted p,
+.career-fit-loading p {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+}
+
 .check-list {
   list-style: none;
   padding: 0;
