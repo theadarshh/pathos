@@ -81,4 +81,55 @@ class SkillNormalizationServiceTest {
         assertThat(matches.get(0).skillName()).isEqualTo("Java");
         assertThat(matches.get(0).skillName()).isNotEqualTo("JavaScript");
     }
+
+    // --- V2.2 additions: status/reason, blank handling, duplicates ---
+
+    @Test
+    void matchedSkillHasStatusMatchedAndNoReason() {
+        List<SkillMatch> matches = skillNormalizationService.normalize(List.of("Docker"));
+
+        assertThat(matches.get(0).status()).isEqualTo(MatchStatus.MATCHED);
+        assertThat(matches.get(0).reason()).isNull();
+    }
+
+    @Test
+    void unknownSkillHasStatusUnmatchedWithAReason() {
+        List<SkillMatch> matches = skillNormalizationService.normalize(List.of("Underwater Basket Weaving"));
+
+        assertThat(matches.get(0).status()).isEqualTo(MatchStatus.UNMATCHED);
+        assertThat(matches.get(0).matched()).isFalse();
+        assertThat(matches.get(0).reason()).isNotBlank();
+    }
+
+    @Test
+    void blankAndNullEntriesAreReportedUnmatchedWithAnExplicitReason_neverDroppedOrThrown() {
+        List<SkillMatch> matches = skillNormalizationService.normalize(
+            java.util.Arrays.asList("", "   ", null, "Docker")
+        );
+
+        // All four entries are preserved -- nothing is silently dropped.
+        assertThat(matches).hasSize(4);
+        assertThat(matches.get(0).status()).isEqualTo(MatchStatus.UNMATCHED);
+        assertThat(matches.get(0).reason()).isEqualTo("blank skill entry");
+        assertThat(matches.get(1).status()).isEqualTo(MatchStatus.UNMATCHED);
+        assertThat(matches.get(1).reason()).isEqualTo("blank skill entry");
+        assertThat(matches.get(2).status()).isEqualTo(MatchStatus.UNMATCHED);
+        assertThat(matches.get(2).reason()).isEqualTo("blank skill entry");
+        assertThat(matches.get(2).rawText()).isNull();
+        assertThat(matches.get(3).matched()).isTrue();
+    }
+
+    @Test
+    void duplicateProfileEntriesEachProduceTheirOwnMatchResult_dedupeIsNotThisServicesJob() {
+        // normalize() preserves one SkillMatch per raw input -- dedup for
+        // scoring purposes happens one layer up, in
+        // CareerFitScoringService, so the explanation can still show the
+        // user typed "Docker" twice.
+        List<SkillMatch> matches = skillNormalizationService.normalize(List.of("Docker", "docker", "DOCKER"));
+
+        assertThat(matches).hasSize(3);
+        assertThat(matches).allSatisfy(m -> assertThat(m.matched()).isTrue());
+        // Same canonical skill id for every variant.
+        assertThat(matches.stream().map(SkillMatch::skillId).distinct()).hasSize(1);
+    }
 }
